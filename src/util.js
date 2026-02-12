@@ -9,6 +9,7 @@ export const getBearerToken = async () => {
     }
   }
 
+  
   let refreshToken = null;
   for (const cookieStr of cookies) {
     const [name, value] = cookieStr.split("=");
