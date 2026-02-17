@@ -42,6 +42,8 @@ export default function CreateCompanyPage() {
     status: null,
     client_documents: [],
     company_documents: [],
+    company_logo: null,
+    company_color_code: "",
   });
   const [plans, setPlans] = useState([]);
   const [fetchingPlans, setFetchingPlans] = useState(true);
@@ -52,26 +54,83 @@ export default function CreateCompanyPage() {
     getAllPlans(setPlans, setFetchingPlans);
   }, []);
 
+  // const createCompany = async () => {
+  //   for (const key of Object.keys(payload)) {
+  //     if (key === "client_documents" || key === "company_documents") continue;
+  //     if (!payload[key].trim()) return alert("Please fill all the fields");
+  //     if (key === "admin_email" && !isValidEmail(payload[key]))
+  //       return alert("Please fill a valid email");
+  //   }
+  //   setCreatingCompany(true);
+  //   try {
+  //     const response = await axios.post(
+  //       process.env.NEXT_PUBLIC_BACKEND_URL + "/company/create",
+  //       payload,
+  //       {
+  //         headers: {
+  //           Authorization: await getBearerToken(),
+  //         },
+  //       }
+  //     );
+  //     const company_name = response.data.company_name;
+  //     setShowCreatedCompanyModal(true);
+  //     setTimeout(() => {
+  //       router.push(`/dashboard/companies/${company_name}`);
+  //       setShowCreatedCompanyModal(false);
+  //     }, 3000);
+  //   } catch (error) {
+  //     console.error("Error creating company:", error);
+
+  //     const message =
+  //       error?.response?.data?.detail?.message || // standardized backend
+  //       error?.response?.data?.detail ||          // legacy backend
+  //       error?.response?.data?.message ||
+  //       "Something went wrong. Please try again.";
+
+  //     alert(message);
+  //   } finally {
+  //     setCreatingCompany(false);
+  //   }
+  // };
   const createCompany = async () => {
     for (const key of Object.keys(payload)) {
-      if (key === "client_documents" || key === "company_documents") continue;
-      if (!payload[key].trim()) return alert("Please fill all the fields");
+      if (
+        key === "client_documents" ||
+        key === "company_documents" ||
+        key === "company_logo"
+      )
+        continue;
+
+      if (!payload[key]) return alert("Please fill all the fields");
+
       if (key === "admin_email" && !isValidEmail(payload[key]))
         return alert("Please fill a valid email");
     }
+
+    if (!payload.company_logo) return alert("Please upload company logo");
+
     setCreatingCompany(true);
+
     try {
+      const formData = new FormData();
+      Object.keys(payload).forEach((key) => {
+        if (key === "company_logo") return;
+        formData.append(key, payload[key]);
+      });
+      formData.append("company_logo", payload.company_logo);
       const response = await axios.post(
         process.env.NEXT_PUBLIC_BACKEND_URL + "/company/create",
-        payload,
+        formData,
         {
           headers: {
             Authorization: await getBearerToken(),
+            "Content-Type": "multipart/form-data",
           },
         }
       );
       const company_name = response.data.company_name;
       setShowCreatedCompanyModal(true);
+
       setTimeout(() => {
         router.push(`/dashboard/companies/${company_name}`);
         setShowCreatedCompanyModal(false);
@@ -80,8 +139,8 @@ export default function CreateCompanyPage() {
       console.error("Error creating company:", error);
 
       const message =
-        error?.response?.data?.detail?.message || // standardized backend
-        error?.response?.data?.detail ||          // legacy backend
+        error?.response?.data?.detail?.message ||
+        error?.response?.data?.detail ||
         error?.response?.data?.message ||
         "Something went wrong. Please try again.";
 
@@ -165,10 +224,10 @@ export default function CreateCompanyPage() {
             value={
               payload.plan_name
                 ? {
-                    label: plans.filter((p) => p.plan_name === payload.plan_name)[0]
-                      .plan_name,
-                    value: payload.plan_name,
-                  }
+                  label: plans.filter((p) => p.plan_name === payload.plan_name)[0]
+                    .plan_name,
+                  value: payload.plan_name,
+                }
                 : null
             }
             onChange={(option) =>
@@ -188,9 +247,9 @@ export default function CreateCompanyPage() {
             value={
               payload.status
                 ? {
-                    label: payload.status,
-                    value: payload.status,
-                  }
+                  label: payload.status,
+                  value: payload.status,
+                }
                 : null
             }
             onChange={(option) =>
@@ -216,6 +275,38 @@ export default function CreateCompanyPage() {
               setPayload((old) => ({ ...old, end_date: e.target.value }))
             }
           />
+          {/* Company Logo Upload */}
+          <div>
+            <p className="font-semibold mb-2">Company Logo</p>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={creatingCompany}
+              onChange={(e) =>
+                setPayload((old) => ({
+                  ...old,
+                  company_logo: e.target.files[0],
+                }))
+              }
+              className="w-full border border-gray-300 p-3 rounded-lg bg-[#1F9EBD0F]"
+            />
+          </div>
+
+          <div>
+            <p className="font-semibold mb-2">Company Color Code</p>
+            <input
+              type="color"
+              disabled={creatingCompany}
+              value={payload.company_color_code}
+              onChange={(e) =>
+                setPayload((old) => ({
+                  ...old,
+                  company_color_code: e.target.value,
+                }))
+              }
+              className="w-full h-12 border border-gray-300 rounded-lg bg-[#1F9EBD0F]"
+            />
+          </div>
         </div>
       </div>
       <div className="w-full flex place-items-center justify-end gap-x-6">

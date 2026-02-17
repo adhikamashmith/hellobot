@@ -71,7 +71,7 @@ const loadPaylod = async (
 export default function CompanyDetailsPage() {
   const { company_name } = useParams();
   const router = useRouter();
-  
+
   const [company, setCompany] = useState({
     company_name: "",
     admin_name: "",
@@ -83,6 +83,9 @@ export default function CompanyDetailsPage() {
     status: null,
     client_documents: [],
     company_documents: [],
+    company_logo: null,          // file when changed
+    company_logo_url: "",        // existing logo preview from backend
+    company_color_code: "",
   });
 
   const [plans, setPlans] = useState([]);
@@ -93,7 +96,7 @@ export default function CompanyDetailsPage() {
   const [showUpdatedCompanyModal, setShowUpdatedCompanyModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [uploading, setUploading] = useState(false);
-  
+
   const [selectedPlan, setSelectedPlan] = useState(null);
 
   const clientFileInputRef = useRef(null);
@@ -143,27 +146,78 @@ export default function CompanyDetailsPage() {
     }
   };
 
+  // const updateCompany = async () => {
+  //   const requiredFields = ["admin_name", "admin_email", "country", "status", "start_date", "end_date"];
+  //   for (const key of requiredFields) {
+  //     if (!company[key]) return alert(`Please fill ${key}`);
+  //   }
+
+  //   setUpdatingCompany(true);
+  //   try {
+  //     const payload = {
+  //       admin_name: company.admin_name,
+  //       admin_email: company.admin_email,
+  //       country: company.country,
+  //       status: company.status,
+  //       start_date: company.start_date,
+  //       end_date: company.end_date,
+  //     };
+
+  //     const response = await axios.post(
+  //       `${process.env.NEXT_PUBLIC_BACKEND_URL}/company/${company_name}`,
+  //       payload,
+  //       { headers: { Authorization: await getBearerToken() } }
+  //     );
+
+  //     setCompany(response.data);
+  //     setShowUpdatedCompanyModal(true);
+  //     setIsEditing(false);
+  //     setTimeout(() => setShowUpdatedCompanyModal(false), 2000);
+  //   } catch (error) {
+  //     alert("Error updating details");
+  //   } finally {
+  //     setUpdatingCompany(false);
+  //   }
+  // };
   const updateCompany = async () => {
-    const requiredFields = ["admin_name", "admin_email", "country", "status", "start_date", "end_date"];
+    const requiredFields = [
+      "admin_name",
+      "admin_email",
+      "country",
+      "status",
+      "start_date",
+      "end_date",
+    ];
+
     for (const key of requiredFields) {
       if (!company[key]) return alert(`Please fill ${key}`);
     }
 
     setUpdatingCompany(true);
+
     try {
-      const payload = {
-        admin_name: company.admin_name,
-        admin_email: company.admin_email,
-        country: company.country,
-        status: company.status,
-        start_date: company.start_date,
-        end_date: company.end_date,
-      };
+      const formData = new FormData();
+
+      formData.append("admin_name", company.admin_name);
+      formData.append("admin_email", company.admin_email);
+      formData.append("country", company.country);
+      formData.append("status", company.status);
+      formData.append("start_date", company.start_date);
+      formData.append("end_date", company.end_date);
+      formData.append("company_color_code", company.company_color_code);
+      if (company.company_logo instanceof File) {
+        formData.append("company_logo", company.company_logo);
+      }
 
       const response = await axios.post(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/company/${company_name}`,
-        payload,
-        { headers: { Authorization: await getBearerToken() } }
+        formData,
+        {
+          headers: {
+            Authorization: await getBearerToken(),
+            "Content-Type": "multipart/form-data",
+          },
+        }
       );
 
       setCompany(response.data);
@@ -176,7 +230,6 @@ export default function CompanyDetailsPage() {
       setUpdatingCompany(false);
     }
   };
-
   const handleRenewPlan = async () => {
     if (!selectedPlan) return alert("Please select a plan");
     setRenewingPlan(true);
@@ -244,7 +297,7 @@ export default function CompanyDetailsPage() {
             loading={true}
             title="Company Name"
             value={company.company_name}
-            onChange={() => {}}
+            onChange={() => { }}
           />
 
           <Field
@@ -287,6 +340,45 @@ export default function CompanyDetailsPage() {
             value={company.end_date?.split("T")[0] || ""}
             onChange={(e) => setCompany({ ...company, end_date: e.target.value })}
           />
+          {/* Company Logo */}
+          <div>
+            <p className="font-semibold mb-2">Company Logo</p>
+
+            {company.company_logo_url && (
+              <img
+                src={company.company_logo_url}
+                alt="Company Logo"
+                className="h-20 mb-3 rounded-md border"
+              />
+            )}
+
+            {isEditing && (
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) =>
+                  setCompany({ ...company, company_logo: e.target.files[0] })
+                }
+                className="w-full border p-2 rounded-lg bg-[#1F9EBD0F]"
+              />
+            )}
+          </div>
+
+          {/* Company Color */}
+          <div>
+            <p className="font-semibold mb-2">Company Color</p>
+
+            <input
+              type="color"
+              disabled={!isEditing}
+              value={company.company_color_code || "#000000"}
+              onChange={(e) =>
+                setCompany({ ...company, company_color_code: e.target.value })
+              }
+              className="w-full h-12 rounded-lg border"
+            />
+          </div>
+
         </div>
 
         {isEditing && (
@@ -353,11 +445,10 @@ const Field = ({ type = "text", title, value, onChange, loading }) => (
       type={type}
       value={value}
       onChange={onChange}
-      className={`w-full border border-gray-300 p-3 rounded-lg outline-none ${
-        loading 
-          ? "bg-white text-gray-900 cursor-default" 
-          : "bg-[#1F9EBD0F] focus:border-[#1B6687]"
-      }`}
+      className={`w-full border border-gray-300 p-3 rounded-lg outline-none ${loading
+        ? "bg-white text-gray-900 cursor-default"
+        : "bg-[#1F9EBD0F] focus:border-[#1B6687]"
+        }`}
       placeholder={"Enter " + title}
     />
   </div>
