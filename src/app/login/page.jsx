@@ -5,24 +5,23 @@ import { useRouter } from "next/navigation";
 import { useState,useEffect } from "react";
 
 export default function Login() {
-  
+  console.log(process.env.NEXT_PUBLIC_BACKEND_URL);
   const router = useRouter();
 
-  // <-- Add this here
-  useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    if (token) {
-      // User is already logged in, redirect to dashboard
-      router.replace("/dashboard");
-    }
-  }, []);
+  // // <-- Add this here
+  // useEffect(() => {
+  //   const token = localStorage.getItem("access_token");
+  //   if (token) {
+  //     // User is already logged in, redirect to dashboard
+  //     router.replace("/dashboard");
+  //   }
+  // }, []);
   const [payload, setPayload] = useState({
     email: "",
     password: "",
   });
   const [invalid, setInvalid] = useState(false);
   const [loading, setLoading] = useState(false);
-  // const router = useRouter();
 
   const login = async (e) => {
     e.preventDefault();
@@ -38,17 +37,17 @@ export default function Login() {
     try {
       // 1. Fixed URL concatenation
       const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "");
-      const loginUrl = `${baseUrl}/user/login`;
+      const loginUrl = `https://42t56y0wq7.execute-api.ap-south-2.amazonaws.com/user/login`;
 
       const response = await axios.post(
         loginUrl,
         payload,
         {
           // 2. CRUCIAL: This must be true to match your FastAPI/AWS CORS settings
-          // withCredentials: true, 
           headers: {
             "Content-Type": "application/json",
           },
+          // withCredentials: true, 
         }
       );
 

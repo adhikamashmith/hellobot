@@ -22,7 +22,7 @@ const getAllPlans = async (setPlans, setFetchingPlans) => {
       process.env.NEXT_PUBLIC_BACKEND_URL + "/plan",
       {
         headers: {
-          Authorization: await getBearerToken(),
+          withCredentials: true,
         },
       }
     );
